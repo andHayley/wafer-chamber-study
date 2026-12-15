@@ -1,0 +1,2 @@
+# Python >= 3.10. Offline replay and its unit tests use the standard library only.
+# No dependencies to install.

@@ -1,0 +1,6 @@
+name: wafer-chamber-study
+channels:
+  - defaults
+dependencies:
+  - python=3.13.15
+# Both offline entry points use the standard library. No credentials are required.

@@ -1,0 +1,201 @@
+case,stage,truth,ranking,valid,action
+S10199-L547,draft,,7 8 10 12 20 19 33 4,1,investigate
+S10102-L523,draft,28,31 23 30 19 40 12 20 13,1,investigate
+S10198-L479,draft,,11 29 24 27 25 12 30 20,1,investigate
+S10108-L390,draft,27,,0,unknown
+S10110-L266,draft,40,40 18 10 14 26 25 9 12,1,investigate
+S10106-L336,draft,6,7 38 6 23 37 40 25 4,1,investigate
+S10198-L285,draft,,31 40 15 22 11 32 34 23,1,investigate
+S10104-L315,draft,3,20 19 38 40 36 11 12 30,1,investigate
+S10104-L610,draft,34,24 12 31 28 16 25 10 11,1,investigate
+S10101-L403,draft,9,,1,defer
+S10101-L370,draft,1 10,27 32 25 23 38 8 21 22,1,investigate
+S10109-L409,draft,7,6 35 7 13 2 22 11 18,1,investigate
+S10108-L406,draft,32,32 27 15 7 26 11 23 14,1,investigate
+S10105-L288,draft,30 38,30 38 22 20 12 14 35 29,1,investigate
+S10103-L220,draft,32,21 25 39 22 30 23 28 4,1,investigate
+S10110-L347,draft,25 3,14 18 25 15 16 31 33 34,1,investigate
+S10198-L438,draft,,12 15 26 28 31 18 23 32,1,investigate
+S10106-L342,draft,35,35 24 7 23 8 9 5 33,1,investigate
+S10107-L520,draft,10,,1,defer
+S10108-L483,draft,36,5 6 9 12 18 19 22 23 24 29,1,investigate
+S10107-L476,draft,6,,0,unknown
+S10199-L383,draft,,11 13 15 18 20 6 9 31,1,investigate
+S10109-L554,draft,15,33 15 23 14 26 19 37 39,1,investigate
+S10199-L356,draft,,,1,defer
+S10199-L287,draft,,21 31 24 16 8 5 29 4,1,investigate
+S10107-L246,draft,30,30 14 12 20 13 33 9 5,1,investigate
+S10199-L397,draft,,10 16 23 39 34 25 20 21,1,investigate
+S10105-L319,draft,17,17 14 30 24 8 27 20 25,1,investigate
+S10102-L266,draft,3,,1,defer
+S10109-L483,draft,29 9,5 9 24 17 18 25 29 36,1,investigate
+S10198-L539,draft,,28 30 18 33 10 13 17 24,1,investigate
+S10103-L436,draft,10,10 24 32 25 31 33 28 23,1,investigate
+S10101-L328,draft,27 32,27 32 25 26 37 4 12 16,1,investigate
+S10105-L495,draft,27,,1,defer
+S10106-L495,draft,23,28 12 33 18 20 8 16 19,1,investigate
+S10110-L294,draft,26,26 33 20 24 12 4 5 10,1,investigate
+S10104-L482,draft,29,29 24 15 14 17 20 19,1,investigate
+S10103-L269,draft,25,25 33 17 22 38 37 28 31,1,investigate
+S10102-L507,draft,16,,0,unknown
+S10198-L317,draft,,10 15 17 33 23 31 19 22,1,investigate
+S10199-L547,visible_first,,7 8 10 12 20 19 33 4,1,investigate
+S10102-L523,visible_first,28,31 23 30 19 40 12 20 13,1,investigate
+S10198-L479,visible_first,,11 29 24 27 25 12 30 20,1,investigate
+S10108-L390,visible_first,27,,0,unknown
+S10110-L266,visible_first,40,40 18 10 14 26 25 9 12,1,investigate
+S10106-L336,visible_first,6,7 38 6 23 37 40 25 4,1,investigate
+S10198-L285,visible_first,,31 40 15 22 11 32 34 23,1,investigate
+S10104-L315,visible_first,3,20 19 38 40 36 11 12 30,1,investigate
+S10104-L610,visible_first,34,24 12 31 28 16 25 10 11,1,investigate
+S10101-L403,visible_first,9,,1,defer
+S10101-L370,visible_first,1 10,27 32 25 23 38 8 21 22,1,investigate
+S10109-L409,visible_first,7,6 35 7 13 22 2 11 18,1,investigate
+S10108-L406,visible_first,32,32 27 15 7 26 11 23 14,1,investigate
+S10105-L288,visible_first,30 38,30 38 22 20 12 14 35 29,1,investigate
+S10103-L220,visible_first,32,21 25 39 22 30 23 28 4,1,investigate
+S10110-L347,visible_first,25 3,14 18 25 15 16 31 33 34,1,investigate
+S10198-L438,visible_first,,12 15 26 28 31 18 23 32,1,investigate
+S10106-L342,visible_first,35,35 24 7 23 8 9 5 33,1,investigate
+S10107-L520,visible_first,10,,1,defer
+S10108-L483,visible_first,36,5 6 9 12 18 19 22 23 24 29,1,investigate
+S10107-L476,visible_first,6,,0,unknown
+S10199-L383,visible_first,,11 13 15 18 20 6 9 31,1,investigate
+S10109-L554,visible_first,15,33 15 23 14 26 19 37 39,1,investigate
+S10199-L356,visible_first,,,1,defer
+S10199-L287,visible_first,,21 31 24 16 8 5 29 4,1,investigate
+S10107-L246,visible_first,30,30 14 12 20 13 33 9 5,1,investigate
+S10199-L397,visible_first,,10 16 23 39 34 25 20 21,1,investigate
+S10105-L319,visible_first,17,17 14 30 24 8 27 20 25,1,investigate
+S10102-L266,visible_first,3,,1,defer
+S10109-L483,visible_first,29 9,5 9 24 17 18 25 29 36,1,investigate
+S10198-L539,visible_first,,28 30 18 33 10 13 17 24,1,investigate
+S10103-L436,visible_first,10,10 24 32 25 31 33 28 23,1,investigate
+S10101-L328,visible_first,27 32,27 32 25 26 37 4 12 16,1,investigate
+S10105-L495,visible_first,27,,1,defer
+S10106-L495,visible_first,23,28 12 33 18 20 8 16 19,1,investigate
+S10110-L294,visible_first,26,26 33 20 24 12 4 5 10,1,investigate
+S10104-L482,visible_first,29,29 24 15 14 17 20 19,1,investigate
+S10103-L269,visible_first,25,25 33 17 22 38 37 28 31,1,investigate
+S10102-L507,visible_first,16,,0,unknown
+S10198-L317,visible_first,,10 15 17 33 23 31 19 22,1,investigate
+S10199-L547,blind_first,,7 8 10 12 20 32 33 19,1,investigate
+S10102-L523,blind_first,28,31 23 30 19 40 8,1,defer
+S10198-L479,blind_first,,11 24 29 27 20 4,1,investigate
+S10108-L390,blind_first,27,29 26 12 24 27,1,defer
+S10110-L266,blind_first,40,40 18 10 14 21 26 25 31,1,investigate
+S10106-L336,blind_first,6,7 6 38 37 35,1,investigate
+S10198-L285,blind_first,,31 40 15 22 11,1,defer
+S10104-L315,blind_first,3,20 12 19 32 3 27,1,investigate
+S10104-L610,blind_first,34,24 31 28 20 11,1,investigate
+S10101-L403,blind_first,9,7 9 33 28 31 14 13 19,1,defer
+S10101-L370,blind_first,1 10,27 32 25 38 23,1,defer
+S10109-L409,blind_first,7,6 35 7 13 2,1,defer
+S10108-L406,blind_first,32,32 27 23 15,1,defer
+S10105-L288,blind_first,30 38,30 38 22 20 12,1,investigate
+S10103-L220,blind_first,32,21 25 39 30 22 23,1,defer
+S10110-L347,blind_first,25 3,14 18 25 16 15 26 33 34,1,investigate
+S10198-L438,blind_first,,12 15 26 31 18 23,1,investigate
+S10106-L342,blind_first,35,35 24 7 23 9,1,defer
+S10107-L520,blind_first,10,40 21 39 27 28 26 5 37,1,defer
+S10108-L483,blind_first,36,23 5 19 38 12 29 22 18,1,investigate
+S10107-L476,blind_first,6,,0,unknown
+S10199-L383,blind_first,,11 18 6 5 20 13 15 9,1,defer
+S10109-L554,blind_first,15,33 15 23 14 19,1,defer
+S10199-L356,blind_first,,23 28 18 19 20,1,defer
+S10199-L287,blind_first,,21 31,1,defer
+S10107-L246,blind_first,30,30 14 12 13 20,1,investigate
+S10199-L397,blind_first,,10 16 39 21 23,1,defer
+S10105-L319,blind_first,17,,0,unknown
+S10102-L266,blind_first,3,12 30 19 38 40 17 28 29,1,defer
+S10109-L483,blind_first,29 9,9 5 29 17 24,1,investigate
+S10198-L539,blind_first,,28 30 18 10 13 33,1,investigate
+S10103-L436,blind_first,10,10 31 24 32 28 23 33 25,1,investigate
+S10101-L328,blind_first,27 32,27 32 26 25 37 12 16 22,1,investigate
+S10105-L495,blind_first,27,17 24 30 27 12,1,defer
+S10106-L495,blind_first,23,12 28 27 8 33 23 20 19,1,investigate
+S10110-L294,blind_first,26,26 33 24 12 20,1,defer
+S10104-L482,blind_first,29,29 24 14 15 19,1,investigate
+S10103-L269,blind_first,25,25 33 17 38 22,1,investigate
+S10102-L507,blind_first,16,,0,unknown
+S10198-L317,blind_first,,33 31 17 23 15 10,1,investigate
+S10199-L547,visible_final,,7 8 10 12 20 19 33 4,1,investigate
+S10102-L523,visible_final,28,31 23 30 19 40 12 20 13,1,investigate
+S10198-L479,visible_final,,11 29 24 27 25 12 30 20,1,investigate
+S10108-L390,visible_final,27,,0,unknown
+S10110-L266,visible_final,40,40 18 10 14 26 25 9 12,1,investigate
+S10106-L336,visible_final,6,7 38 6 23 37 40 25 4,1,investigate
+S10198-L285,visible_final,,31 40 15 22 11 32 34 23,1,investigate
+S10104-L315,visible_final,3,20 19 38 40 36 11 12 30,1,investigate
+S10104-L610,visible_final,34,24 12 31 28 16 25 10 11,1,investigate
+S10101-L403,visible_final,9,,1,defer
+S10101-L370,visible_final,1 10,27 32 25 23 38 8 21 22,1,investigate
+S10109-L409,visible_final,7,6 35 7 13 22 2 11 18,1,investigate
+S10108-L406,visible_final,32,32 27 15 7 26 11 23 14,1,investigate
+S10105-L288,visible_final,30 38,30 38 22 20 12 14 35 29,1,investigate
+S10103-L220,visible_final,32,21 25 39 22 30 23 28 4,1,investigate
+S10110-L347,visible_final,25 3,14 18 25 15 16 31 33 34,1,investigate
+S10198-L438,visible_final,,12 15 26 28 31 18 23 32,1,investigate
+S10106-L342,visible_final,35,35 24 7 23 8 9 5 33,1,investigate
+S10107-L520,visible_final,10,,1,defer
+S10108-L483,visible_final,36,5 6 9 12 18 19 22 23 24 29,1,investigate
+S10107-L476,visible_final,6,,0,unknown
+S10199-L383,visible_final,,11 13 15 18 20 6 9 31,1,investigate
+S10109-L554,visible_final,15,33 15 23 14 26 19 37 39,1,investigate
+S10199-L356,visible_final,,,1,defer
+S10199-L287,visible_final,,21 31 24 16 8 5 29 4,1,investigate
+S10107-L246,visible_final,30,30 14 12 20 13 33 9 5,1,investigate
+S10199-L397,visible_final,,10 16 23 39 34 25 20 21,1,investigate
+S10105-L319,visible_final,17,17 14 30 24 8 27 20 25,1,investigate
+S10102-L266,visible_final,3,,1,defer
+S10109-L483,visible_final,29 9,5 9 24 17 18 25 29 36,1,investigate
+S10198-L539,visible_final,,28 30 18 33 10 13 17 24,1,investigate
+S10103-L436,visible_final,10,10 24 32 25 31 33 28 23,1,investigate
+S10101-L328,visible_final,27 32,27 32 25 26 37 4 12 16,1,investigate
+S10105-L495,visible_final,27,,1,defer
+S10106-L495,visible_final,23,28 12 33 18 20 8 16 19,1,investigate
+S10110-L294,visible_final,26,26 33 20 24 12 4 5 10,1,investigate
+S10104-L482,visible_final,29,29 24 15 14 17 20 19,1,investigate
+S10103-L269,visible_final,25,25 33 17 22 38 37 28 31,1,investigate
+S10102-L507,visible_final,16,,0,unknown
+S10198-L317,visible_final,,10 15 17 33 23 31 19 22,1,investigate
+S10199-L547,blind_final,,7 8 10 12 20 32 33 19,1,investigate
+S10102-L523,blind_final,28,31 23 30 19 40 8,1,defer
+S10198-L479,blind_final,,11 24 29 27 20 4,1,investigate
+S10108-L390,blind_final,27,29 26 12 24 27,1,defer
+S10110-L266,blind_final,40,40 18 10 14 21 26 25 31,1,investigate
+S10106-L336,blind_final,6,7 6 38 37 35,1,investigate
+S10198-L285,blind_final,,31 40 15 22 11,1,defer
+S10104-L315,blind_final,3,20 12 19 32 3 27,1,investigate
+S10104-L610,blind_final,34,24 31 28 20 11,1,investigate
+S10101-L403,blind_final,9,7 9 33 28 31 14 13 19,1,defer
+S10101-L370,blind_final,1 10,27 32 25 38 23,1,defer
+S10109-L409,blind_final,7,6 35 7 13 2,1,defer
+S10108-L406,blind_final,32,32 27 23 15,1,defer
+S10105-L288,blind_final,30 38,30 38 22 20 12,1,investigate
+S10103-L220,blind_final,32,21 25 39 30 22 23,1,defer
+S10110-L347,blind_final,25 3,14 18 25 16 15 26 33 34,1,investigate
+S10198-L438,blind_final,,12 15 26 31 18 23,1,investigate
+S10106-L342,blind_final,35,35 24 7 23 9,1,defer
+S10107-L520,blind_final,10,40 21 39 27 28 26 5 37,1,defer
+S10108-L483,blind_final,36,23 5 19 38 12 29 22 18,1,investigate
+S10107-L476,blind_final,6,,0,unknown
+S10199-L383,blind_final,,11 18 6 5 20 13 15 9,1,defer
+S10109-L554,blind_final,15,33 15 23 14 19,1,defer
+S10199-L356,blind_final,,23 28 18 19 20,1,defer
+S10199-L287,blind_final,,21 31 24 16 8 5 29 4,1,defer
+S10107-L246,blind_final,30,30 14 12 13 20,1,investigate
+S10199-L397,blind_final,,10 16 39 21 23,1,defer
+S10105-L319,blind_final,17,,0,unknown
+S10102-L266,blind_final,3,12 30 19 38 40 17 28 29,1,defer
+S10109-L483,blind_final,29 9,9 5 29 17 24,1,investigate
+S10198-L539,blind_final,,28 30 18 10 13 33,1,investigate
+S10103-L436,blind_final,10,10 31 24 32 28 23 33 25,1,investigate
+S10101-L328,blind_final,27 32,27 32 26 25 37 12 16 22,1,investigate
+S10105-L495,blind_final,27,,0,unknown
+S10106-L495,blind_final,23,12 28 27 8 33 23 20 19,1,investigate
+S10110-L294,blind_final,26,26 33 24 12 20,1,defer
+S10104-L482,blind_final,29,29 24 14 15 19,1,investigate
+S10103-L269,blind_final,25,25 33 17 38 22,1,investigate
+S10102-L507,blind_final,16,,0,unknown
+S10198-L317,blind_final,,33 31 17 23 15 10,1,investigate

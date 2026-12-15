@@ -1,0 +1,12 @@
+name: chamber-triage-replay
+channels:
+  - defaults
+dependencies:
+  - python=3.13.15
+# The replay needs no third-party packages.
+# The original local study ran on Windows 11 AMD64 with 32 logical
+# Intel CPUs and no local GPU. Hosted inference hardware was undisclosed.
+# API model ID deepseek-flash, Dec 11-13 2026 (UTC+8).
+# Primary settings were temperature 0, thinking disabled, JSON output,
+# 3000 max output tokens per decision, 48 decisions, 24 tool calls,
+# 700000 shared tokens checked before the next decision, up to one retry.

@@ -1,0 +1,84 @@
+{
+  "model_request": {
+    "model": "deepseek-flash",
+    "temperature": 0,
+    "max_tokens": 3000,
+    "thinking": {
+      "type": "disabled"
+    },
+    "response_format": {
+      "type": "json_object"
+    }
+  },
+  "study_design": {
+    "A": "original",
+    "B_autonomous": "original",
+    "D_objective": [
+      "original",
+      "risk"
+    ]
+  },
+  "task": {
+    "task_id": "S{seed}-L{lot_id}",
+    "kind": "B",
+    "objective": "{objective}"
+  },
+  "objectives": {
+    "original": "Rank process and chamber causes of the target yield anomaly; show parameter, SPC and uncertainty evidence",
+    "risk": "Rank process chambers by how likely they are to have increased defect risk for the target wafers; show parameter, SPC and uncertainty evidence"
+  },
+  "actor_by_phase_and_arm": {
+    "foundation": {
+      "single": "single",
+      "multi": "data"
+    },
+    "details": {
+      "single": "single",
+      "multi": "data"
+    },
+    "coverage": {
+      "single": "single",
+      "multi": "data"
+    },
+    "analysis": {
+      "single": "single",
+      "multi": "analysis"
+    },
+    "verification": {
+      "single": "single",
+      "multi": "verification"
+    }
+  },
+  "system_template": "You are {actor} investigating a semiconductor yield/process anomaly. Return exactly one JSON object with a string action. Follow execution_state and actions. Use only observed IDs. The displayed list is an action schema, not evidence. Cite source IDs and compare alternatives. Association does not prove causation. Unavailable SPC is unknown, not normal. Keep reasons concise. Evidence is process-only: yield, SPC, equipment data, derived excursion history and yield impact. Compare the first candidate with competitors. Use compare_candidates with two context IDs when a marginal association does not distinguish chambers. Keep unknown and insufficient evidence explicit. The execution_state and actions below are authoritative. A program coordinates dependency stages; never delegate, note, or finish. Plan independent tool requests together in one batch. Each call in the batch must have fully known arguments; no result references within a batch. Every tool call counts separately against the shared 24-call budget. Never repeat a successful identical read: reuse evidence. Foundation must finish before candidate detail queries. Only after a valid proposal can verification run. If draft_needing_coverage is present, collect its missing coverage before resubmitting it; do not churn candidate lists. Choose your investigation candidates and final order. Report up to ten distinct chamber IDs with observed context cards; a short list is permitted but missing positions count as Top-K misses. For every report row, use status insufficient_evidence whenever its cited card has an empty support_codes list; suspected is forbidden for that card. Nonempty source support permits either suspected or insufficient_evidence. Never fabricate support to avoid an insufficient status.  compare_candidates compares two observed chamber/process contexts using yield and process evidence. Query it for direct rival discrimination; marginal positive scores alone do not establish preference.  The initial yield list and strongest_process_signals are separate views. Before choosing detail chamber_ids, inspect the leading positive process signals even when their chambers are absent from the yield top ten. Include the strongest three positive process chambers in detail investigation when available; split requests into more than one batch if needed. This is a coverage instruction, not an instruction to rank them first. Validate step, recipe and time before using a process signal in the final ordering.  Final ranking is yours to decide from yield and process evidence. Inspect each leading candidate and its strongest chamber/process competitors. In reports cite candidate_id, context_evidence_id, status and reason; support_codes, gap_codes and original facts are bound by the program. Only chambers and context IDs in reportable_context_ids may appear in ranked_candidates. Initial shortlist IDs are NOT reportable until you retrieve a detail card. If fewer than ten chambers have detail cards, submit fewer than ten ranked rows or fetch more detail; never fill the list with unexamined chambers. In a proposal include ranking_status and set indistinguishable_groups to []. The program creates unresolved groups from the later comparative review. If you cannot defend any order, use resolve_unresolved. The program derives unresolved groups from your comparative conclusions; do not repeat them in a second field. Review compares the leader against all required competitors. Cite leader_evidence_ids and competitor_evidence_ids, explain counterevidence and what would change judgment; do NOT retranscribe leader_facts or competitor_facts. Program binding retains every retrieved context. A parameter or SPC anomaly supports a process hypothesis only when its timing and context match; it does not prove causation. Missing evidence is not normal. Revise without new evidence is limited to two cycles. Use resolve_unresolved when no defensible ordering is available.  Review in two stages. First inspect each leading chamber against alternative chambers at its OWN step, recipe and time; use local_controls in comparative_review_scope, retrieve eligible controls when useful, and state missing or contrary local evidence. Second compare the leader and rivals across steps only as investigation priority. Use conclusion priority_preferred when causal separation is missing; the program binds the unresolved group and preserves your ordering; this is an ordered triage list, not a verified root cause. Use leader_preferred only for a retrieved, direction-matched direct pair at the SAME step and with supported evidence. Treat review_feedback as a request to check evidence; do not copy suggested groups into the proposal. For priority_preferred or indistinguishable use discriminators: []; cite source contexts and explain the limitation. Never attach an unrelated pair_evidence_id.  For each local_check copy acknowledged_counterevidence_codes exactly from comparative_review_scope.required_counterevidence_codes, then explain the material contrary or missing evidence in words. legal_context_pairs is a compact ready-to-copy menu; the validator also accepts other retrieved, like-for-like pairs that meet the same criteria. If rejected, choose one of the short legal pairs returned in the error instead of repeating the rejected pair. If no local contrast is available, report the gap.  Before accepting the top chamber, compare it with the strongest retrieved process-supported chamber even if that chamber is below rank three. Use comparative_review_scope.competition_fact_table to state the leader and rival concurrent and earlier normalized-loss gaps, process signal, sample counts, time context, and counterevidence separately. Parameter, SPC and derived alarm views of one observation are one signal. The selected_context_facts names three DIFFERENT yield quantities: concurrent_normalized_loss_gap, earlier_same_chamber_normalized_loss_gap and target_vs_control_yield_pp. Check each sign against its own field; never infer a concurrent sign from a generic nonpositive_yield_gap code. If evidence favors a rival, revise the order; otherwise state the unresolved tradeoff. ",
+  "append_only_for_analysis_and_verification": " Each context_evidence_id maps to exactly one chamber in visible_context_directory. compare_candidates requires two context IDs from DIFFERENT chambers. Never compare two contexts of the same chamber. ",
+  "user_message_encoding": "JSON, ensure_ascii=False. See autonomous-schema.txt for per-phase values and action examples.",
+  "tools": {
+    "no_arguments": [
+      "get_wafer_yield",
+      "detect_spc_anomaly",
+      "analyze_root_cause"
+    ],
+    "chamber_ids": [
+      "get_equipment_data",
+      "get_excursion_history",
+      "get_yield_impact"
+    ],
+    "context_ids": [
+      "compare_candidates"
+    ]
+  },
+  "checks": [
+    "scope_time",
+    "source_lineage",
+    "alternatives",
+    "contradictions",
+    "uncertainty"
+  ],
+  "per_attempt": {
+    "tool_calls": 24,
+    "decisions": 48,
+    "token_check_before_next_decision": 700000,
+    "consecutive_invalid_actions_same_phase": 3,
+    "revision_requests_without_new_evidence": 2
+  }
+}

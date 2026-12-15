@@ -1,0 +1,73 @@
+case,arm,truth,ranking,action
+S9199-L434,fixed,,21 17 8 34 32 11 22 25 1 28,unknown
+S9199-L335,fixed,,10 16 8 2 23 20 19 40 5 33,unknown
+S9111-L400,fixed,23,23 32 38 16 9 17 25 7 33 31,unknown
+S9111-L265,fixed,32,32 34 27 16 30 28 36 4 13 20,unknown
+S9112-L233,fixed,4 33,4 19 17 20 9 35 23 25 5 21,unknown
+S9112-L419,fixed,27,18 22 15 25 27 14 24 30 6 13,unknown
+S9199-L231,fixed,,23 9 29 13 15 27 24 32 39 5,unknown
+S9198-L567,fixed,,32 13 3 6 33 35 17 7 37 9,unknown
+S9114-L279,fixed,15,16 6 7 13 17 24 34 31 28 37,unknown
+S9198-L283,fixed,,16 35 34 7 12 27 33 11 17 37,unknown
+S9198-L249,fixed,,25 13 19 12 23 29 35 7 10 21,unknown
+S9114-L535,fixed,13,13 6 34 19 26 15 24 22 40 9,unknown
+S9113-L324,fixed,11,11 24 36 6 9 13 8 25 27 18,unknown
+S9111-L327,fixed,33,33 7 11 26 9 17 36 8 6 5,unknown
+S9113-L249,fixed,35,35 15 27 5 22 10 39 1 14 8,unknown
+S9114-L351,fixed,6,6 21 19 20 7 8 31 39 30 4,unknown
+S9112-L334,fixed,33,33 5 20 1 10 36 13 15 7 8,unknown
+S9113-L262,fixed,33,3 4 14 37 19 7 20 21 32 11,unknown
+S9199-L434,draft,,28 25 26 18 22 7 16 39,investigate
+S9199-L335,draft,,23 11 33 20 40 19 8 31,investigate
+S9111-L400,draft,23,23 12 17 25 7 6 8 13,investigate
+S9111-L265,draft,32,32 27 30 23 17 12 24 28,investigate
+S9112-L233,draft,4 33,4 20 19 39 21 37 23 33,investigate
+S9112-L419,draft,27,14 24 30 11 31 19 13 23,investigate
+S9199-L231,draft,,,defer
+S9198-L567,draft,,33 35 37 24 17 9 32 6,investigate
+S9114-L279,draft,15,,defer
+S9198-L283,draft,,11 33 16 31 23 8 21 28,investigate
+S9198-L249,draft,,12 13 25 29 33 23 17 21,investigate
+S9114-L535,draft,13,13 26 14 24 19 6 22 12,investigate
+S9113-L324,draft,11,11 27 26 18 24 5,investigate
+S9111-L327,draft,33,11 26 33 9 8 36 17 23,investigate
+S9113-L249,draft,35,14 39 21 24 26 30 34 22,investigate
+S9114-L351,draft,6,7 31 21 4 6 30 15 14,investigate
+S9112-L334,draft,33,33 10 13 27 24 36 6 9,investigate
+S9113-L262,draft,33,37 19 23 27 11 32 21 34,investigate
+S9199-L434,self,,28 25 26 18 22 7 16 39,investigate
+S9199-L335,self,,23 11 33 20 40 19 8 31,investigate
+S9111-L400,self,23,23 12 17 25 7 6 8 13,investigate
+S9111-L265,self,32,32 27 30 23 17 12 24 28,investigate
+S9112-L233,self,4 33,4 20 19 39 21 37 23 33,investigate
+S9112-L419,self,27,14 24 30 11 31 19 13 23,investigate
+S9199-L231,self,,,defer
+S9198-L567,self,,,unknown
+S9114-L279,self,15,,defer
+S9198-L283,self,,11 33 16 31 23 8 21 28,investigate
+S9198-L249,self,,12 13 25 29 33 23 17 21,investigate
+S9114-L535,self,13,13 26 14 24 19 6 22 12,investigate
+S9113-L324,self,11,11 27 26 18 24 5,investigate
+S9111-L327,self,33,11 26 33 9 8 36 17 23,investigate
+S9113-L249,self,35,14 39 21 24 26 30 34 22,investigate
+S9114-L351,self,6,7 31 21 4 6 30 15 14,investigate
+S9112-L334,self,33,33 10 13 27 24 36 6 9,investigate
+S9113-L262,self,33,,defer
+S9199-L434,independent,,28 25 26 18 22 7 16 39,investigate
+S9199-L335,independent,,23 11 33 20 40 19 8 31,investigate
+S9111-L400,independent,23,23 12 17 25 7 6 8 13,investigate
+S9111-L265,independent,32,32 27 30 23 17 12 24 28,investigate
+S9112-L233,independent,4 33,4 20 19 39 21 37 23 33,investigate
+S9112-L419,independent,27,14 24 30 11 31 19 13 23,investigate
+S9199-L231,independent,,,defer
+S9198-L567,independent,,33 35 37 24 17 9 32 6,investigate
+S9114-L279,independent,15,,defer
+S9198-L283,independent,,11 33 16 31 23 8 21 28,investigate
+S9198-L249,independent,,12 13 25 29 33 23 17 21,investigate
+S9114-L535,independent,13,13 26 14 24 19 6 22 12,investigate
+S9113-L324,independent,11,11 27 26 18 24 5,investigate
+S9111-L327,independent,33,11 26 33 9 8 36 17 23,investigate
+S9113-L249,independent,35,14 39 21 24 26 30 34 22,investigate
+S9114-L351,independent,6,7 31 21 4 6 30 15 14,investigate
+S9112-L334,independent,33,33 10 13 27 24 36 6 9,investigate
+S9113-L262,independent,33,37 19 23 27 11 32 21 34,investigate

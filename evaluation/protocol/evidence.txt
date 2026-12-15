@@ -1,0 +1,399 @@
+Yield, process support and direct comparisons
+Verbatim study-source excerpts. Numbers are inclusive source lines. Non-executable.
+
+---- generate_process_holdout.py  lines 38-53 ----
+def effect(exposed, control):
+    if len(exposed) < 5 or len(control) < 5:
+        return {'status': 'insufficient_data', 'score': 0., 'gap': None,
+                'exposed_n': len(exposed), 'control_n': len(control)}
+    a, b = float(np.mean(exposed)), float(np.mean(control))
+    pool = (a + b) / 2
+    se = math.sqrt(max(.01, pool * (1 - pool)) * (1 / len(exposed) + 1 / len(control)))
+    return {'status': 'ok', 'score': max(0., (a - b) / se), 'gap': a - b,
+            'exposed_rate': a, 'control_rate': b, 'exposed_n': len(exposed), 'control_n': len(control)}
+
+
+def combined(cross, prior):
+    valid = [x for x in (cross, prior) if x['status'] == 'ok']
+    if not valid:
+        return 0.
+    return .5 * valid[0]['score'] if len(valid) == 1 else math.sqrt(cross['score'] * prior['score'])
+
+---- generate_process_holdout.py  lines 146-274 ----
+class ProcessArchive:
+    def __init__(self, data_dir, points):
+        self.tests = pd.read_parquet(data_dir / 'wafer_yield.parquet')
+        self.tests = self.tests[self.tests.tested_dies > 0].copy()
+        self.lots = pd.read_parquet(data_dir / 'lots.parquet').set_index('lot_id')
+        raw = pd.read_parquet(data_dir / 'wafer_step_history.parquet')
+        h = raw.merge(self.tests[['wafer_id', 'product_id', 'tested_at']],
+                      on='wafer_id', validate='many_to_one')
+        self.history = h[(h.track_in <= h.track_out) & (h.track_out <= h.tested_at)]
+        self.history_groups = {k: g.sort_values('track_in') for k, g in
+                               self.history.groupby(['product_id', 'route_step_id', 'recipe_id'])}
+        self.points = points.merge(self.tests[['wafer_id', 'tested_at']],
+                                   on='wafer_id', how='left', validate='many_to_one')
+
+    def tasks(self, warmup_end):
+        tasks = []
+        for lot_id, group in self.tests.groupby('lot_id'):
+            if self.lots.loc[lot_id, 'status'] != 'complete' or group.tested_at.max() < warmup_end:
+                continue
+            end = group.tested_at.max().floor('D') + pd.Timedelta(days=1)
+            start = end - pd.Timedelta(days=5)
+            if (group.tested_at < start).any():
+                continue
+            before = self.tests[(self.tests.product_id == group.product_id.iloc[0])
+                                & (self.tests.tested_at < group.tested_at.min())
+                                & (self.tests.tested_at >= group.tested_at.min() - pd.Timedelta(days=30))]
+            baseline = float(np.median(before.good_dies / before.tested_dies)) if len(before) >= 20 else None
+            observed_loss = (baseline - float(group.good_dies.sum() / group.tested_dies.sum())
+                             if baseline is not None else None)
+            tasks.append({'lot_id': int(lot_id), 'product_id': int(group.product_id.iloc[0]),
+                          'start': start, 'end': end, 'observed_loss': observed_loss})
+        return tasks
+
+    def packet(self, task, seed):
+        lot_id, product_id, as_of = task['lot_id'], task['product_id'], task['end']
+        target_tests = self.tests[self.tests.lot_id == lot_id]
+        target = set(map(int, target_tests.wafer_id))
+        first_test = target_tests.tested_at.min()
+        prior = self.tests[(self.tests.product_id == product_id)
+                           & (self.tests.tested_at < first_test)
+                           & (self.tests.tested_at >= first_test - pd.Timedelta(days=30))]
+        baseline = float(np.median(prior.good_dies / prior.tested_dies)) if len(prior) >= 20 else None
+        visible = self.tests[(self.tests.product_id == product_id) & (self.tests.tested_at < as_of)]
+        yields = {int(r.wafer_id): float(r.good_dies / r.tested_dies) for r in visible.itertuples()}
+        loss = {wid: float(np.clip((baseline - value) / .1, 0, 1)) if baseline is not None else 0.
+                for wid, value in yields.items()}
+        target_history = self.history[self.history.wafer_id.isin(target)]
+        lot_points = self.points[(self.points.lot_id == lot_id)
+                                 & (self.points.wafer_id.isin(target))
+                                 & (self.points.measured_at <= self.points.tested_at)
+                                 & (self.points.measured_at < as_of)]
+        cards = []
+        for (step, recipe), tg in target_history.groupby(['route_step_id', 'recipe_id']):
+            history = self.history_groups[(product_id, step, recipe)]
+            history = history[history.tested_at < as_of]
+            for chamber, chamber_target in tg.groupby('chamber_id'):
+                target_ids = set(map(int, chamber_target.wafer_id))
+                selected = lot_points[(lot_points.chamber_id == chamber)
+                                      & (lot_points.route_step_id == step)
+                                      & (lot_points.recipe_id == recipe)]
+                records = json.loads(selected.replace({np.nan: None}).to_json(
+                    orient='records', date_format='iso'))
+                process = process_support(records)
+                earlier_alarm = self.points[(self.points.chamber_id == chamber)
+                                            & (self.points.route_step_id == step)
+                                            & (self.points.recipe_id == recipe)
+                                            & (self.points.product_id == product_id)
+                                            & (self.points.measured_at < selected.measured_at.min())]
+                prior_alarm = int(earlier_alarm.alarm.sum()) if not selected.empty else 0
+                for days in (3, 7):
+                    end = tg.track_in.max() + pd.Timedelta(microseconds=1)
+                    start = tg.track_in.min() - pd.Timedelta(days=days - 1)
+                    nearby = history[(history.track_in >= start) & (history.track_in < end)]
+                    earlier = history[(history.track_in >= start - pd.Timedelta(days=14))
+                                      & (history.track_in < start)
+                                      & (history.chamber_id == chamber)]
+                    exposed = set(map(int, nearby.loc[nearby.chamber_id == chamber, 'wafer_id']))
+                    controls = set(map(int, nearby.loc[nearby.chamber_id != chamber, 'wafer_id'])) - exposed
+                    historical = set(map(int, earlier.wafer_id)) - exposed - target
+                    cross = effect([loss[x] for x in exposed], [loss[x] for x in controls])
+                    temporal = effect([loss[x] for x in exposed], [loss[x] for x in historical])
+                    yield_evidence = {
+                        'concurrent': cross, 'earlier_same_chamber': temporal,
+                        'target_mean_loss': float(np.mean([loss[x] for x in target_ids])),
+                        'yield_loss_pp': (float((np.mean([yields[x] for x in controls])
+                                                  - np.mean([yields[x] for x in target_ids])) * 100)
+                                          if controls else None),
+                        'affected_wafers': len(target_ids), 'control_wafers': len(controls),
+                    }
+                    score = combined(cross, temporal) * yield_evidence['target_mean_loss']
+                    evidence_id = 'C-' + hashlib.sha256(json.dumps(
+                        [lot_id, int(chamber), int(step), int(recipe), str(start), str(end)]).encode()).hexdigest()[:16]
+                    cards.append({
+                        'candidate_type': 'chamber', 'candidate_id': str(int(chamber)),
+                        'route_step_id': int(step), 'recipe_id': int(recipe),
+                        'window_start': start.isoformat(), 'window_end': end.isoformat(),
+                        'window_days': days, 'target_exposed': len(target_ids),
+                        'target_wafer_ids': sorted(target_ids),
+                        'cross_lot_exposed': len(exposed - target),
+                        'cross_lot_control': len(controls - target),
+                        'process': process, 'prior_alarm_measurements': prior_alarm,
+                        'yield_evidence': yield_evidence, 'context_score': score,
+                        'evidence_id': evidence_id,
+                    })
+        by_chamber = defaultdict(list)
+        for c in cards:
+            by_chamber[c['candidate_id']].append(c)
+        ranked = []
+        for cid, contexts in by_chamber.items():
+            correction = math.sqrt(1 + math.log(len(contexts)))
+            best = max(contexts, key=lambda c: (c['context_score'] / correction,
+                                                -c['route_step_id'], -c['window_days']))
+            ranked.append({'candidate_type': 'chamber', 'candidate_id': cid,
+                           'score': best['context_score'] / correction,
+                           'evidence_id': best['evidence_id'], 'route_step_id': best['route_step_id'],
+                           'recipe_id': best['recipe_id'], 'window_start': best['window_start'],
+                           'window_end': best['window_end'], 'target_wafer_ids': best['target_wafer_ids'],
+                           'status': 'supported_association' if best['context_score'] > 0
+                           else 'insufficient_discriminating_evidence'})
+        ranked.sort(key=lambda c: (-c['score'], int(c['candidate_id'])))
+        return {'seed': seed, 'lot_id': lot_id, 'product_id': product_id,
+                'start': task['start'].isoformat(), 'end': as_of.isoformat(),
+                'target_ids': sorted(target),
+                'target_yield_percent': float(target_tests.good_dies.sum() / target_tests.tested_dies.sum() * 100),
+                'historical_baseline_yield_percent': baseline * 100 if baseline is not None else None,
+                'historical_baseline_n': len(prior),
+                'candidate_evidence': cards, 'rankings': {'context': ranked},
+                'independent_alarm_status': 'not_available',
+                'input_contract': 'process-only-yield-and-observations-v2'}
+
+---- evidence_v3.py  lines 6-43 ----
+def process_support(rows):
+    """One measurement is one physical observation, regardless of chart/history views."""
+    unique = {}
+    for row in rows:
+        mid = row['measurement_id']
+        if mid in unique:
+            previous = unique[mid]
+            for key in ('wafer_id', 'chamber_id', 'route_step_id', 'recipe_id', 'parameter_id', 'value'):
+                if str(previous[key]) != str(row[key]):
+                    raise ValueError('Conflicting repeated measurement: ' + mid)
+        else:
+            unique[mid] = dict(row)
+        unique[mid]['alarm'] = bool(unique[mid].get('alarm') or row.get('alarm'))
+    groups = defaultdict(list)
+    for row in unique.values():
+        key = tuple(str(row[k]) for k in ('source', 'chamber_id', 'product_id', 'recipe_id', 'route_step_id', 'parameter_id'))
+        groups[key].append(row)
+    families = []
+    for key, rr in sorted(groups.items()):
+        valid = [r for r in rr if r.get('evaluated') and r.get('z') is not None]
+        wafers = {r['wafer_id'] for r in valid}
+        alarms = {r['wafer_id'] for r in valid if r.get('alarm')}
+        mz = median(r['z'] for r in valid) if valid else None
+        parameter = min(1., max(0., (abs(mz)-1.)/2.)) if len(wafers)>=5 else 0.
+        spc = min(1., max(0., (len(alarms)/len(wafers)-.05)/.45)) if len(wafers)>=5 and len(alarms)>=3 else 0.
+        families.append({'series_key':list(key), 'measurement_ids':sorted(r['measurement_id'] for r in rr),
+            'parameter_name':rr[0].get('name',rr[0].get('parameter_name')), 'unit':rr[0].get('unit'),
+            'limit_versions':sorted({r['limit_version'] for r in valid if r.get('limit_version')}),
+            'measurement_time_min':min((str(r['measured_at']) for r in rr if r.get('measured_at')),default=None),
+            'measurement_time_max':max((str(r['measured_at']) for r in rr if r.get('measured_at')),default=None),
+            'observed':len(rr), 'evaluable':len(valid), 'wafer_count':len(wafers), 'alarm_wafers':len(alarms),
+            'median_z':mz, 'parameter_strength':parameter, 'spc_strength':spc,
+            'strength':max(parameter,spc), 'alarm_source':'derived_spc', 'independent_equipment_alarm':False})
+    return {'strength':max((x['strength'] for x in families),default=0.), 'families':families,
+        'observed_measurements':len(unique), 'evaluable_measurements':sum(bool(r.get('evaluated')) for r in unique.values()),
+        'alarm_measurements':sum(bool(r.get('alarm')) for r in unique.values()),
+        'lineage_policy':'max(parameter, SPC) per series; max across series; history adds zero independent support',
+        'independent_equipment_alarm_status':'not_available'}
+
+---- yield_assessment.py  lines 2-37 ----
+def baseline_status(packet):
+    return 'ok' if packet.get('historical_baseline_yield_percent') is not None and packet.get('historical_baseline_n', 0) >= 20 else 'insufficient_history'
+
+
+def assessment(packet, context):
+    y = context['yield_evidence']
+    valid = [k for k in ('concurrent', 'earlier_same_chamber') if
+             y[k]['status'] == 'ok' and min(y[k]['exposed_n'], y[k]['control_n']) >= 5]
+    if baseline_status(packet) != 'ok':
+        status = 'baseline_unavailable'
+    elif not valid:
+        status = 'insufficient_comparison_data'
+    elif context['context_score'] > 0:
+        status = 'supported_yield_association'
+    else:
+        status = 'no_positive_yield_association'
+    return dict(status=status, evaluable=status not in ('baseline_unavailable', 'insufficient_comparison_data'),
+                usable_comparisons=valid, partial_comparison=len(valid)==1,
+                interpretation='Association is not proof of cause; absent support is not proof of normality.')
+
+
+def ranking_view(packet):
+    contexts={c['evidence_id']:c for c in packet['candidate_evidence']}
+    supported=[];unranked=[]
+    for row in packet['rankings']['context']:
+        c=contexts[row['evidence_id']];a=assessment(packet,c)
+        item=dict(row, yield_assessment=a, yield_evidence=c['yield_evidence'])
+        if a['status']=='supported_yield_association' and row['score']>0:
+            supported.append(item)
+        else:
+            unranked.append(dict(candidate_id=row['candidate_id'],evidence_id=row['evidence_id'],yield_assessment=a))
+    return dict(initial_top10=supported[:10],supported_candidates=supported,
+                unranked_candidates=sorted(unranked,key=lambda r:int(r['candidate_id'])),
+                method='contextual_yield_existing_scores',baseline_status=baseline_status(packet),
+                comparison_scope='Same product, step, recipe; contemporary other chambers and earlier same chamber.',
+                ranking_policy='Positive assessable yield association only; no zero-score padding. Explicit queries may investigate any observed chamber; revise with evidence.')
+
+---- causal_agent_v3.py  lines 23-45 ----
+def claims(c):
+    support, gaps = [], []
+    if c['yield_assessment']['status'] == 'supported_yield_association':
+        support.append('yield_association')
+    if c['process']['strength'] > 0:
+        support.append('process_deviation')
+    if not c['yield_assessment']['evaluable']:
+        gaps.append(c['yield_assessment']['status'])
+    if c['yield_assessment']['partial_comparison']:
+        gaps.append('partial_yield_comparison')
+    y = c['yield_evidence']
+    if y['yield_loss_pp'] is not None and y['yield_loss_pp'] <= 0:
+        gaps.append('nonpositive_yield_gap')
+    if c['process']['evaluable_measurements'] < c['process']['observed_measurements']:
+        gaps.append('spc_incomplete')
+    if c['cross_lot_exposed'] < 5 or c['cross_lot_control'] < 5:
+        gaps.append('limited_cross_lot_comparison')
+    same = c.get('target_wafer_ids', [])
+    if same:
+        gaps.append('candidate_context_requires_comparison')
+    if not support:
+        gaps.append('insufficient_discriminating_evidence')
+    return support, gaps
+
+---- causal_agent_v3.py  lines 61-122 ----
+    def cards(self, ids):
+        selected = []
+        for cid in ids:
+            for c in self.contexts.values():
+                if c['candidate_id'] != cid:
+                    continue
+                support, gaps = claims(c)
+                selected.append({k: c[k] for k in [
+                    'candidate_id', 'evidence_id', 'route_step_id', 'recipe_id',
+                    'window_start', 'window_end', 'target_exposed',
+                    'target_wafer_ids', 'cross_lot_exposed', 'cross_lot_control',
+                    'context_score', 'yield_evidence', 'yield_assessment']}
+                    | {'support_codes': support, 'gap_codes': gaps,
+                       'same_target_exposure_candidates': [],
+                       'process': {k: v for k, v in c['process'].items()
+                                   if k != 'families'} | {
+                                       'families': [{k: v for k, v in f.items()
+                                                     if k not in ['measurement_ids', 'limit_versions']}
+                                                    for f in c['process']['families']]},
+                       'prior_alarm_measurements': c['prior_alarm_measurements']})
+        return selected
+
+    def call(self, actor, name, args):
+        started = time.monotonic()
+        try:
+            if name not in ALL_TOOLS:
+                raise ValueError('Unknown process tool')
+            if name in TOOL_NAMES[3:]:
+                ids = args.get('chamber_ids')
+                if (set(args) != {'chamber_ids'} or not isinstance(ids, list) or
+                        not 1 <= len(ids) <= 10 or any(not isinstance(i, str) for i in ids) or
+                        len(set(ids)) != len(ids) or not set(ids) <= self.allowed):
+                    raise ValueError('Provide 1-10 distinct observed chamber_ids')
+            elif name != 'compare_candidates' and args:
+                raise ValueError('This process tool takes no arguments')
+            p = self.packet
+            if name == 'compare_candidates':
+                result = compare(p, args)
+            elif name == 'get_wafer_yield':
+                result = {'yield_percent': p['target_yield_percent'],
+                          'target_wafers': len(p['target_ids']),
+                          'baseline_yield_percent': p['historical_baseline_yield_percent'],
+                          'baseline_n': p['historical_baseline_n'],
+                          'baseline_status': baseline_status(p)}
+            elif name == 'analyze_root_cause':
+                result = {**ranking_view(p), 'eligible_chambers': sorted(self.allowed, key=int),
+                          'candidate_directory': p['candidate_directory'],
+                          'directory_order': 'numeric ID, not priority', 'top_k': 10}
+            elif name == 'detect_spc_anomaly':
+                result = {'candidates': [
+                    {'candidate_id': cid,
+                     'max_process_strength': max(c['process']['strength']
+                         for c in self.contexts.values() if c['candidate_id'] == cid),
+                     'has_unevaluable': any(
+                         c['process']['evaluable_measurements'] < c['process']['observed_measurements']
+                         for c in self.contexts.values() if c['candidate_id'] == cid)}
+                    for cid in sorted(self.allowed, key=int)], 'normal_is_no_fault': False}
+            else:
+                result = {'cards': self.cards(args['chamber_ids']),
+                          'independent_machine_alarm_status': 'not_available',
+                          'alarm_lineage': 'derived SPC; do not add repeated parameter/SPC/history signals',
+                          'tool_focus': name}
+
+---- process_pairwise.py  lines 7-85 ----
+def _mean(values):
+    return sum(values) / len(values) if values else None
+
+
+def compare(packet, args):
+    if set(args) != {'context_ids'}:
+        raise ValueError('Provide context_ids [A, B]')
+    ids = args['context_ids']
+    contexts = {c['evidence_id']: c for c in packet['candidate_evidence']}
+    if (not isinstance(ids, list) or len(ids) != 2 or
+            any(not isinstance(i, str) or i not in contexts for i in ids)):
+        raise ValueError('Two valid context evidence IDs required')
+    a, b = [contexts[i] for i in ids]
+    if a['candidate_id'] == b['candidate_id']:
+        raise ValueError('Two distinct chambers are required')
+    ya, yb = a['yield_evidence'], b['yield_evidence']
+    def yield_support(y):
+        return [y[k] for k in ('concurrent', 'earlier_same_chamber')
+                if y[k]['status'] == 'ok']
+    va, vb = yield_support(ya), yield_support(yb)
+    a_scores = [x['score'] for x in va]
+    b_scores = [x['score'] for x in vb]
+    a_process = float(a['process']['strength'])
+    b_process = float(b['process']['strength'])
+    ready = bool(va and vb and
+                 min(a['cross_lot_exposed'], a['cross_lot_control']) >= 5 and
+                 min(b['cross_lot_exposed'], b['cross_lot_control']) >= 5)
+    gap = (_mean(a_scores) - _mean(b_scores)) if (a_scores and b_scores) else None
+    process_gap = a_process - b_process
+    a_only = len(set(a['target_wafer_ids']) - set(b['target_wafer_ids']))
+    b_only = len(set(b['target_wafer_ids']) - set(a['target_wafer_ids']))
+    shared = len(set(a['target_wafer_ids']) & set(b['target_wafer_ids']))
+    same_step = a['route_step_id'] == b['route_step_id']
+    same_recipe = a['recipe_id'] == b['recipe_id']
+    overlap = (datetime.fromisoformat(a['window_start']) < datetime.fromisoformat(b['window_end'])
+               and datetime.fromisoformat(b['window_start']) < datetime.fromisoformat(a['window_end']))
+    if not ready:
+        assessment = 'insufficient_discriminating_evidence'
+    elif not (same_step and same_recipe and overlap):
+        assessment = 'not_like_for_like'
+    elif min(a_only, b_only) < 5:
+        assessment = 'shared_path_no_exclusive_control'
+    else:
+        assessment = 'descriptive_comparison_available'
+    result = {
+        'context_ids': ids,
+        'candidate_ids': [a['candidate_id'], b['candidate_id']],
+        'yield_score_a': _mean(a_scores), 'yield_score_b': _mean(b_scores),
+        'yield_gap_a_minus_b': gap,
+        'process_strength_a': a_process, 'process_strength_b': b_process,
+        'process_gap_a_minus_b': process_gap,
+        'cross_lot_support': {
+            'a': [a['cross_lot_exposed'], a['cross_lot_control']],
+            'b': [b['cross_lot_exposed'], b['cross_lot_control']],
+        },
+        'comparison_scope': {'same_route_step': same_step, 'same_recipe': same_recipe,
+                             'overlapping_time': overlap, 'a_only_target_wafers': a_only,
+                             'b_only_target_wafers': b_only, 'shared_target_wafers': shared},
+        'assessment': assessment,
+        'supports_a_over_b': bool(assessment == 'descriptive_comparison_available'
+                                  and gap is not None and gap >= 0
+                                  and process_gap >= 0 and (gap > 0 or process_gap > 0)),
+        'supports_b_over_a': bool(assessment == 'descriptive_comparison_available'
+                                  and gap is not None and gap <= 0
+                                  and process_gap <= 0 and (gap < 0 or process_gap < 0)),
+        'interpretation': 'Descriptive chamber comparison; not causal proof.',
+        'limitations': [
+            'Shared routes and time trends may confound the comparison.',
+            'Parameter, SPC and derived alarm signals share observation lineage.',
+        ],
+        'readiness_policy': {
+            'min_cross_lot_exposed_and_control': 5,
+            'min_exclusive_target_wafers_per_side': 5,
+            'causal_significance_claim': False,
+        },
+    }
+    result['pair_evidence_id'] = 'P-' + hashlib.sha256(
+        json.dumps(result, sort_keys=True).encode()).hexdigest()[:16]
+    return result

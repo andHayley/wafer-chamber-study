@@ -1,0 +1,4 @@
+id,chamber,step,arm,target_count,alarm_wafers,parameter,exposed_n,control_n,loss_gap,process_strength
+C-ba8869d65cb5a277,3,31,risk-single,12,5,megasonic_power_w,86,213,0.09348628165285908,0.8148148148148149
+C-9af58b37e2ed493e,20,40,risk-multi,12,0,,36,263,0.18375342617494614,0.0
+C-5093d469fec44f19,32,50,fixed,9,6,down_force_psi,51,272,0.03886074246771881,1.0

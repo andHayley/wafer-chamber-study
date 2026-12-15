@@ -1,0 +1,226 @@
+Common input table, binding and final report checks
+Verbatim study-source excerpts. Numbers are inclusive source lines. Non-executable.
+
+---- matched_evidence.py  lines 18-35 ----
+VERSION = "process-matched-table-v1"
+COLUMNS = [
+    "evidence_id", "chamber_id", "step", "recipe", "window_ref", "target_wafers_ref",
+    "other_lot_exposed_n", "other_lot_control_n", "concurrent", "earlier_same_chamber",
+    "target_mean_loss", "yield_loss_pp", "yield_context_score", "process_strength",
+    "observed", "evaluable", "alarm_measurements", "prior_derived_alarms", "series_ref",
+    "yield_assessment", "support_codes", "gap_codes",
+]
+COMPARISON = ["status", "exposed_n", "control_n", "loss_gap", "score"]
+FAMILY = [
+    "parameter_ref", "observed", "evaluable", "evaluable_wafer_count", "alarm_wafers",
+    "median_z", "parameter_strength", "spc_strength", "measurement_time_ref",
+]
+
+
+def serialize_table(table):
+    """Canonical UTF-8 JSON text to insert verbatim in every model's input."""
+    return json.dumps(table, ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":"))
+
+---- matched_evidence.py  lines 42-126 ----
+class ReferenceList:
+    """Deduplicate repeated sequences without hiding their contents from the model."""
+    def __init__(self):
+        self.values = []
+        self.indices = {}
+
+    def insert(self, value):
+        key = serialize_table(value)
+        if key not in self.indices:
+            self.indices[key] = len(self.values)
+            self.values.append(value)
+        return self.indices[key]
+
+
+def eligible_cards(packet):
+    # PacketTools accepts a legacy ranking field to build other tool views. None
+    # of its old candidate scores or alternative ordered lists enter this task.
+    tools = PacketTools({**packet, "rankings": {"context": []}})
+    cards = tools.cards(sorted(tools.allowed, key=int))
+    return sorted(cards, key=lambda c: (int(c["candidate_id"]), c["route_step_id"],
+                                        c["recipe_id"], c["window_start"], c["evidence_id"]))
+
+
+def comparison(group):
+    return [group["status"], group["exposed_n"], group["control_n"], group["gap"], group["score"]]
+
+
+def build_table(packet):
+    """Project a truth-blind packet into a complete, neutrally ordered candidate table."""
+    windows, paths, parameters = ReferenceList(), ReferenceList(), ReferenceList()
+    series_groups, measurement_ranges = ReferenceList(), ReferenceList()
+    rows = []
+    for card in eligible_cards(packet):
+        process, outcome = card["process"], card["yield_evidence"]
+        families = []
+        for family in process["families"]:
+            source, chamber, product, recipe, step, parameter = family["series_key"]
+            if (chamber, product, recipe, step) != (str(card["candidate_id"]), str(packet["product_id"]),
+                                                     str(card["recipe_id"]), str(card["route_step_id"])):
+                raise ValueError("A parameter series belongs to a different candidate context")
+            param_ref = parameters.insert([source, parameter, family["parameter_name"], family["unit"]])
+            time_ref = measurement_ranges.insert([family["measurement_time_min"], family["measurement_time_max"]])
+            families.append([param_ref, family["observed"], family["evaluable"], family["wafer_count"],
+                             family["alarm_wafers"], family["median_z"], family["parameter_strength"],
+                             family["spc_strength"], time_ref])
+        window_ref = windows.insert([card["window_start"], card["window_end"]])
+        path_ref = paths.insert(sorted(card["target_wafer_ids"]))
+        rows.append([
+            card["evidence_id"], card["candidate_id"], card["route_step_id"], card["recipe_id"],
+            window_ref, path_ref, card["cross_lot_exposed"], card["cross_lot_control"],
+            comparison(outcome["concurrent"]), comparison(outcome["earlier_same_chamber"]),
+            outcome["target_mean_loss"], outcome["yield_loss_pp"], card["context_score"],
+            process["strength"], process["observed_measurements"], process["evaluable_measurements"],
+            process["alarm_measurements"], card["prior_alarm_measurements"], series_groups.insert(families),
+            card["yield_assessment"]["status"], card["support_codes"], card["gap_codes"],
+        ])
+    if not rows or len({row[0] for row in rows}) != len(rows):
+        raise ValueError("Empty table or duplicate context evidence ID")
+    return {
+        "schema": VERSION,
+        "case": {
+            "lot_id": packet["lot_id"], "product_id": packet["product_id"], "test_start": packet["start"],
+            "test_end_exclusive": packet["end"], "target_wafers": sorted(packet["target_ids"]),
+            "target_yield_percent": packet["target_yield_percent"],
+            "historical_baseline_yield_percent": packet["historical_baseline_yield_percent"],
+            "historical_baseline_n": packet["historical_baseline_n"], "baseline_status": baseline_status(packet),
+        },
+        "guide": {
+            "row_unit": "One chamber, step, recipe and processing window; rows in chamber ID order.",
+            "references": "All *_ref fields are zero-based indexes into the named lists. Cite evidence_id.",
+            "concurrent": "Same product, step, recipe and period, alternative chambers.",
+            "earlier_same_chamber": "Same product, step, recipe and chamber in the preceding reference period.",
+            "loss_gap": "Mean scaled yield loss on exposed wafers minus controls. Positive favors suspicion; a null gap is unevaluable.",
+            "yield_loss_pp": "Mean control yield minus mean target yield, percentage points.",
+            "target_mean_loss": "Mean clipped per-wafer loss scaled to a 10 percentage-point drop from baseline.",
+            "yield_context_score": "Yield-only association for this context; larger values reflect stronger positive comparisons.",
+            "process_strength": "Max per-series parameter/SPC support. Alarm history is derived SPC, not an independent source. Null median_z denotes no evaluated points.",
+            "target_wafers_ref": "Use target_wafers_by_path to examine shared exposures. Process counts and measurement times describe this chamber/step/recipe in the target lot and can repeat across its lookback windows.",
+        },
+        "columns": COLUMNS, "comparison_columns": COMPARISON, "series_columns": FAMILY,
+        "parameter_columns": ["source", "parameter_id", "name", "unit"],
+        "windows": windows.values, "target_wafers_by_path": paths.values,
+        "parameters": parameters.values, "measurement_time_ranges": measurement_ranges.values,
+        "series": series_groups.values, "rows": rows,
+    }
+
+---- field_binding.py  lines 15-34 ----
+GROUPS = ('concurrent', 'earlier_same_chamber')
+COUNT_UNITS = {'wafers', 'observations'}
+# The object is a population, measurement view or derived association, not a chamber ID.
+FIELDS = {
+    'other_lot_exposed_n': ('other_lot_exposed', 'wafers'),
+    'other_lot_control_n': ('other_lot_controls', 'wafers'),
+    'target_mean_loss': ('target_wafers', 'normalized_loss'),
+    'yield_loss_pp': ('target_vs_concurrent_controls', 'percentage_points'),
+    'yield_context_score': ('context_yield_association', 'context_score'),
+    'process_strength': ('target_process', 'process_strength'),
+    'observed': ('target_process', 'observations'),
+    'evaluable': ('target_process', 'observations'),
+    'alarm_measurements': ('target_process', 'observations'),
+    'prior_derived_alarms': ('prior_process', 'observations'),
+}
+for group_name in GROUPS:
+    for component, unit in (('exposed_n', 'wafers'), ('control_n', 'wafers'),
+                            ('loss_gap', 'normalized_loss'), ('score', 'association_score')):
+        FIELDS[f'{group_name}.{component}'] = (group_name, unit)
+FIELD_UNITS = {field: unit for field, (_, unit) in FIELDS.items()}
+
+---- field_binding.py  lines 37-88 ----
+def _card(table, evidence_id):
+    if not isinstance(evidence_id, str):
+        raise ValueError('A context evidence ID is required')
+    matches = [row for row in row_views(table) if row['evidence_id'] == evidence_id]
+    if len(matches) != 1:
+        raise ValueError('Unknown or ambiguous context evidence ID: ' + evidence_id)
+    return matches[0]
+
+
+def _group(table, row, name):
+    return dict(zip(table['comparison_columns'], row[name], strict=True))
+
+
+def bind_claim(table, claim, *, expected_chamber=None):
+    """Accept only a field pointer; determine the population, value, status and unit here."""
+    if not isinstance(claim, dict) or set(claim) != {'evidence_id', 'field'}:
+        raise ValueError('A claim must contain exactly evidence_id and field, without a value')
+    field = claim['field']
+    if not isinstance(field, str) or field not in FIELDS:
+        raise ValueError('Unknown numeric field')
+    row = _card(table, claim['evidence_id'])
+    chamber = str(row['chamber_id'])
+    if expected_chamber is not None and chamber != str(expected_chamber):
+        raise ValueError('The evidence card does not belong to the reported chamber')
+    start, end = table['windows'][row['window_ref']]
+    population, unit = FIELDS[field]
+    reason = None
+    if population in GROUPS:
+        component = field.split('.')[1]
+        group = _group(table, row, population)
+        value = group[component]
+        if component in ('loss_gap', 'score'):
+            if group['status'] != 'ok':
+                reason = group['status']
+            elif table['case']['baseline_status'] != 'ok':
+                reason = 'unavailable_loss_baseline'
+    else:
+        value = row[field]
+        if field in ('process_strength', 'alarm_measurements') and row['evaluable'] == 0:
+            reason = 'no_evaluable_process_measurements'
+        elif field == 'prior_derived_alarms' and row['observed'] == 0:
+            reason = 'no_observation_time_for_prior_lookup'
+        elif field in ('target_mean_loss', 'yield_context_score') and table['case']['baseline_status'] != 'ok':
+            reason = 'unavailable_loss_baseline'
+        elif field == 'yield_context_score' and all(_group(table, row, k)['status'] != 'ok' for k in GROUPS):
+            reason = 'no_evaluable_yield_comparison'
+    if value is None and reason is None:
+        reason = 'source_value_missing'
+    return {**claim, 'chamber_id': chamber, 'route_step_id': row['step'], 'recipe_id': row['recipe'],
+            'product_id': table['case']['product_id'], 'window_start': start, 'window_end': end,
+            'comparison_object': population, 'unit': unit, 'value': None if reason else value,
+            'status': 'unevaluable' if reason else 'ok', 'reason': reason}
+
+---- review_experiment.py  lines 57-95 ----
+def formal_report(table, model):
+    errors, rows = [], []
+    ranking = model.get('ranking')
+    action = model.get('action', 'unknown')
+    if action not in ACTIONS or 'action' not in model:
+        errors.append('invalid_or_missing_action')
+    if not isinstance(ranking, list) or len(ranking) == 1 or len(ranking) > 10:
+        errors.append('invalid_ranking')
+    seen = set()
+    for row in ranking if isinstance(ranking, list) else []:
+        try:
+            if not isinstance(row, dict) or set(row) != {'chamber','evidence_id','field'}:
+                raise ValueError('row must contain chamber, evidence_id and field only')
+            cid = str(row['chamber'])
+            if cid in seen:
+                raise ValueError('duplicate chamber')
+            fact = bind_claim(table, {'evidence_id':row['evidence_id'],'field':row['field']}, expected_chamber=cid)
+            seen.add(cid)
+            rows.append(fact)
+        except (ValueError, TypeError) as exc:
+            errors.append(str(exc))
+    if action == 'investigate' and not rows:
+        errors.append('investigate_without_nominee')
+    caution = None
+    if model.get('caution') is not None or rows:
+        try:
+            caution = bind_claim(table, model.get('caution'))
+        except (ValueError, TypeError) as exc:
+            errors.append('invalid_caution: ' + str(exc))
+    note = model.get('judgment')
+    if not isinstance(note, str) or not note.strip():
+        errors.append('missing_qualitative_judgment')
+        note = ''
+    removed = int(bool(re.search(r'\d', note)))
+    scope = comparison_scope(table, rows[0]['evidence_id'], rows[1]['evidence_id']) if len(rows) >= 2 else None
+    return {'valid': not errors, 'ranking': [] if errors else [r['chamber_id'] for r in rows],
+            'action': action if not errors else 'unknown', 'errors': errors, 'bound_rows': rows,
+            'caution':caution, 'scope':scope, 'qualitative_judgment':None if removed else note,
+            'notes_with_digits_removed':removed}
